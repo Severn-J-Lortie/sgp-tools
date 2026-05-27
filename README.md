@@ -17,10 +17,10 @@
 </p>
 
 <p align="center">
-  <a href="https://youtu.be/9ghPcQJtmWE" target="_blank">
+  <a href="https://youtu.be/w2nqeO2Ayro" target="_blank">
     <img src="docs/assets/asv.gif" width="49%">
   </a>
-  <a href="https://youtu.be/fwG-EzzaCtk" target="_blank">
+  <a href="https://youtu.be/ZBJ_pd1cSD8" target="_blank">
     <img src="docs/assets/auv.gif" width="49%">
   </a>
   <img src="docs/assets/point_sensing.gif" width="49%">
