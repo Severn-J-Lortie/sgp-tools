@@ -160,6 +160,7 @@ class IPPTransform(Transform):
     * For multi-robot scenarios, set `num_robots > 1`.
     * For online IPP where some visited waypoints are fixed, use `update_Xu_fixed`
         to freeze these waypoints from further optimization.
+    * When there are prior measurements taken in the space, add them to Xu_aux
     """
 
     def __init__(self,
@@ -167,6 +168,7 @@ class IPPTransform(Transform):
                  distance_budget: Optional[float] = None,
                  num_robots: int = 1,
                  Xu_fixed: Optional[np.ndarray] = None,
+                 Xu_aux: Optional[np.ndarray] = None,
                  num_dim: int = 2,
                  sensor_model: Optional[Transform] = None,
                  aggregate_fov: bool = False,
@@ -187,6 +189,11 @@ class IPPTransform(Transform):
                                             An array of pre-defined, fixed waypoints that should
                                             not be optimized (e.g., already visited locations in online IPP).
                                             If None, all waypoints are optimizable. Defaults to None.
+            Xu_aux (Optional[np.ndarray]): (num_points, num_dim);
+                                            An array of the locations of previous measurements taken by the
+                                            robot. These points are not optimized but they are treated as
+                                            extra inducing points to allow the algorithms to space around
+                                            them evenly.
             num_dim (int): The dimensionality of the inducing points (e.g., 2 for (x,y), 3 for (x,y,angle)).
                            Defaults to 2.
             sensor_model (Optional[Transform]): A `Transform` object that defines a non-point
@@ -234,6 +241,17 @@ class IPPTransform(Transform):
                 dtype=default_float())
         else:
             self.Xu_fixed = None
+
+        if Xu_aux is not None:
+            # Store the auxillary inducing points
+            self.num_aux = Xu_aux.shape[0]
+            self.Xu_aux = tf.Variable(
+                Xu_aux,
+                shape=tf.TensorShape(None),
+                trainable=False,
+                dtype=default_float())
+        else:
+            self.Xu_aux = None
 
     def update_Xu_fixed(self, Xu_fixed: np.ndarray) -> None:
         """
@@ -309,9 +327,13 @@ class IPPTransform(Transform):
             for i in range(self.num_robots):
                 Xu_.append(self.sensor_model.expand(Xu[i]))
             Xu = tf.concat(Xu_, axis=0)
-            return Xu
 
         Xu = tf.reshape(Xu, (-1, self.num_dim))
+        
+        # Add the auxilliary inducing points
+        if self.Xu_aux is not None:
+            Xu = tf.concat([self.Xu_aux, Xu], axis=0)
+
         return Xu
 
     def aggregate(self, k: tf.Tensor) -> tf.Tensor:

@@ -6,3 +6,4 @@ outcmaes/
 site/
 .venv/
 .cache/
+*.code-workspace
